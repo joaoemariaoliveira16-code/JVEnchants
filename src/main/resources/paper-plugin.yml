@@ -1,0 +1,5 @@
+name: JVEnchants
+version: "1.0"
+main: me.jv.enchants.JVEnchants
+bootstrapper: me.jv.enchants.Bootstrap
+api-version: "26.3"
