@@ -18,6 +18,11 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -57,6 +62,67 @@ public final class JVEnchants extends JavaPlugin implements Listener {
 
     private boolean sorte(double chance) {
         return ThreadLocalRandom.current().nextDouble() < chance;
+    }
+
+    private static final String[][] DESCRICOES = {
+        {"lenhador", "Lenhador", "Derruba a árvore inteira"},
+        {"minerador_de_veios", "Minerador de Veios", "Quebra o veio de minério inteiro"},
+        {"fundicao", "Fundição", "Ferro, ouro e cobre já saem em barra (20% por nível)"},
+        {"britadeira", "Britadeira", "Quebra 3x3; cada nível aumenta a profundidade"},
+        {"vampirismo", "Vampirismo", "Recupera vida ao acertar monstros"},
+        {"ima", "Ímã", "Puxa itens e manda os drops para o inventário"},
+        {"veneno", "Veneno", "Envenena o alvo"},
+        {"congelamento", "Congelamento", "Deixa o alvo lento"},
+        {"trovao", "Trovão", "Chance de cair um raio no alvo"},
+        {"sabedoria", "Sabedoria", "Mais XP ao matar mobs"},
+        {"executor", "Executor", "Mais dano em alvos com pouca vida"},
+        {"explosivo", "Flecha Explosiva", "A flecha explode sem quebrar blocos"},
+        {"rastreador", "Rastreador", "O alvo atingido fica brilhando"},
+        {"agricultor", "Agricultor", "Replanta e pode dar colheita extra"},
+        {"escavadora", "Escavadora", "Quebra blocos conectados de terra, areia e cascalho"},
+        {"saciedade", "Saciedade", "Recupera a fome aos poucos"},
+        {"vitalidade", "Vitalidade", "Dá um coração extra por nível"},
+        {"armadura_flamejante", "Armadura Flamejante", "Chance de incendiar quem te atacar"},
+        {"velocista", "Velocista", "Você corre mais rápido"},
+        {"super_salto", "Super Salto", "Você pula mais alto"},
+        {"amortecimento", "Amortecimento", "Reduz o dano de queda"},
+    };
+
+    // Escreve a descrição dos encantamentos no item (aparece ao passar o mouse no inventário)
+    private void atualizarDescricao(Player p, int slot) {
+        ItemStack item = p.getInventory().getItem(slot);
+        if (item == null || item.isEmpty() || !item.hasItemMeta() && item.getEnchantments().isEmpty()) return;
+        ItemMeta meta = item.getItemMeta();
+
+        List<Component> linhas = new ArrayList<>();
+        StringBuilder assinatura = new StringBuilder();
+        for (String[] d : DESCRICOES) {
+            int n = nivel(item, d[0]);
+            if (n == 0 && meta instanceof EnchantmentStorageMeta livro) { // livros encantados
+                n = livro.getStoredEnchantLevel(RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT)
+                    .getOrThrow(RegistryKey.ENCHANTMENT.typedKey(Key.key("jv", d[0]))));
+            }
+            if (n == 0) continue;
+            assinatura.append(d[0]).append(';');
+            linhas.add(Component.text(d[1] + ": " + d[2], NamedTextColor.DARK_AQUA)
+                .decoration(TextDecoration.ITALIC, false));
+        }
+
+        NamespacedKey marca = new NamespacedKey(this, "descricao");
+        String antiga = meta.getPersistentDataContainer().get(marca, PersistentDataType.STRING);
+        String nova = assinatura.toString();
+        if (antiga == null && (nova.isEmpty() || meta.hasLore())) return; // não apaga descrição de outros plugins
+        if (nova.equals(antiga)) return;
+
+        if (nova.isEmpty()) {
+            meta.lore(null);
+            meta.getPersistentDataContainer().remove(marca);
+        } else {
+            meta.lore(linhas);
+            meta.getPersistentDataContainer().set(marca, PersistentDataType.STRING, nova);
+        }
+        item.setItemMeta(meta);
+        p.getInventory().setItem(slot, item);
     }
 
     // Lenhador e Minerador de Veios
@@ -266,6 +332,7 @@ public final class JVEnchants extends JavaPlugin implements Listener {
         ciclo++;
         for (Player p : getServer().getOnlinePlayers()) {
             var inv = p.getInventory();
+            for (int slot = 0; slot < inv.getSize(); slot++) atualizarDescricao(p, slot);
             atributo(p, Attribute.MAX_HEALTH, "vitalidade", nivel(inv.getChestplate(), "vitalidade") * 2.0,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST);
             atributo(p, Attribute.MOVEMENT_SPEED, "velocista", nivel(inv.getLeggings(), "velocista") * 0.07,
