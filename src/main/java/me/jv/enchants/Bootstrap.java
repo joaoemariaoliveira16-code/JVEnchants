@@ -7,47 +7,75 @@ import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.registry.data.EnchantmentRegistryEntry;
 import io.papermc.paper.registry.event.RegistryEvents;
+import io.papermc.paper.registry.keys.EnchantmentKeys;
 import io.papermc.paper.registry.keys.tags.EnchantmentTagKeys;
 import io.papermc.paper.registry.keys.tags.ItemTypeTagKeys;
 import io.papermc.paper.registry.tag.TagKey;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemType;
 
+import java.util.HashSet;
 import java.util.Set;
 
 public final class Bootstrap implements PluginBootstrap {
 
-    private record Def(TypedKey<Enchantment> key, String nome, TagKey<ItemType> itens, int maxNivel, int peso) {}
+    private record Def(String id, String nome, TagKey<ItemType> itens, EquipmentSlotGroup slot) {
+        TypedKey<Enchantment> key() {
+            return EnchantmentKeys.create(Key.key("jv", id));
+        }
+    }
+
+    private static Def mao(String id, String nome, TagKey<ItemType> itens) {
+        return new Def(id, nome, itens, EquipmentSlotGroup.MAINHAND);
+    }
 
     @Override
     public void bootstrap(BootstrapContext context) {
-        var defs = new Def[] {
-            new Def(Keys.LENHADOR, "Lenhador", ItemTypeTagKeys.AXES, 1, 3),
-            new Def(Keys.VEIOS, "Minerador de Veios", ItemTypeTagKeys.PICKAXES, 1, 3),
-            new Def(Keys.FUNDICAO, "Fundição", ItemTypeTagKeys.PICKAXES, 1, 3),
-            new Def(Keys.VAMPIRISMO, "Vampirismo", ItemTypeTagKeys.SWORDS, 3, 3),
-            new Def(Keys.IMA, "Ímã", ItemTypeTagKeys.ENCHANTABLE_MINING, 1, 5),
+        Def[] defs = {
+            mao("lenhador", "Lenhador", ItemTypeTagKeys.AXES),
+            mao("minerador_de_veios", "Minerador de Veios", ItemTypeTagKeys.PICKAXES),
+            mao("fundicao", "Fundição", ItemTypeTagKeys.PICKAXES),
+            mao("britadeira", "Britadeira", ItemTypeTagKeys.PICKAXES),
+            mao("vampirismo", "Vampirismo", ItemTypeTagKeys.SWORDS),
+            mao("ima", "Ímã", ItemTypeTagKeys.ENCHANTABLE_MINING),
+            mao("veneno", "Veneno", ItemTypeTagKeys.SWORDS),
+            mao("congelamento", "Congelamento", ItemTypeTagKeys.SWORDS),
+            mao("trovao", "Trovão", ItemTypeTagKeys.SWORDS),
+            mao("sabedoria", "Sabedoria", ItemTypeTagKeys.SWORDS),
+            mao("executor", "Executor", ItemTypeTagKeys.SWORDS),
+            mao("explosivo", "Flecha Explosiva", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("rastreador", "Rastreador", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("agricultor", "Agricultor", ItemTypeTagKeys.HOES),
+            mao("escavadora", "Escavadora", ItemTypeTagKeys.SHOVELS),
+            new Def("saciedade", "Saciedade", ItemTypeTagKeys.ENCHANTABLE_HEAD_ARMOR, EquipmentSlotGroup.HEAD),
+            new Def("vitalidade", "Vitalidade", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("armadura_flamejante", "Armadura Flamejante", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("velocista", "Velocista", ItemTypeTagKeys.ENCHANTABLE_LEG_ARMOR, EquipmentSlotGroup.LEGS),
+            new Def("super_salto", "Super Salto", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
+            new Def("amortecimento", "Amortecimento", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
         };
 
-               context.getLifecycleManager().registerEventHandler(RegistryEvents.ENCHANTMENT.compose(), event -> {
+        context.getLifecycleManager().registerEventHandler(RegistryEvents.ENCHANTMENT.compose(), event -> {
             for (Def d : defs) {
                 event.registry().register(d.key(), b -> b
                     .description(Component.text(d.nome()))
                     .supportedItems(event.getOrCreateTag(d.itens()))
-                    .maxLevel(d.maxNivel())
-                    .weight(d.peso())
+                    .maxLevel(5)
+                    .weight(3)
                     .anvilCost(2)
-                    .minimumCost(EnchantmentRegistryEntry.EnchantmentCost.of(10, 8))
-                    .maximumCost(EnchantmentRegistryEntry.EnchantmentCost.of(50, 8))
-                    .activeSlots(EquipmentSlotGroup.MAINHAND));
+                    .minimumCost(EnchantmentRegistryEntry.EnchantmentCost.of(1, 7))
+                    .maximumCost(EnchantmentRegistryEntry.EnchantmentCost.of(50, 7))
+                    .activeSlots(d.slot()));
             }
         });
 
-        // Faz os encantamentos aparecerem na mesa de encantamento
-        context.getLifecycleManager().registerEventHandler(LifecycleEvents.TAGS.postFlatten(RegistryKey.ENCHANTMENT), event ->
-            event.registrar().addToTag(EnchantmentTagKeys.IN_ENCHANTING_TABLE,
-                Set.of(Keys.LENHADOR, Keys.VEIOS, Keys.FUNDICAO, Keys.VAMPIRISMO, Keys.IMA)));
+        context.getLifecycleManager().registerEventHandler(LifecycleEvents.TAGS.postFlatten(RegistryKey.ENCHANTMENT), event -> {
+            Set<TypedKey<Enchantment>> todos = new HashSet<>();
+            for (Def d : defs) todos.add(d.key());
+            event.registrar().addToTag(EnchantmentTagKeys.IN_ENCHANTING_TABLE, todos);
+        });
     }
 }
