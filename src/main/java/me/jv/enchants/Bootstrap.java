@@ -31,7 +31,7 @@ public final class Bootstrap implements PluginBootstrap {
             new Def(Keys.IMA, "Ímã", ItemTypeTagKeys.ENCHANTABLE_MINING, 1, 5),
         };
 
-        context.getLifecycleManager().RegistryEvents.ENCHANTMENT.compose(), event -> {
+               context.getLifecycleManager().registerEventHandler(RegistryEvents.ENCHANTMENT.compose(), event -> {
             for (Def d : defs) {
                 event.registry().register(d.key(), b -> b
                     .description(Component.text(d.nome()))
