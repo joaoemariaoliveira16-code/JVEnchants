@@ -35,6 +35,15 @@ public final class Bootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         Def[] defs = {
+            mao("primeiro_golpe", "Primeiro Golpe", ItemTypeTagKeys.SWORDS),
+            mao("revelar", "Revelar", ItemTypeTagKeys.SWORDS),
+            mao("banquete", "Banquete", ItemTypeTagKeys.SWORDS),
+            mao("flecha_de_fraqueza", "Flecha de Fraqueza", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("flecha_puxao", "Flecha Puxão", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            new Def("cabeca_dura", "Cabeça Dura", ItemTypeTagKeys.ENCHANTABLE_HEAD_ARMOR, EquipmentSlotGroup.HEAD),
+            new Def("imunidade", "Imunidade", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("adrenalina", "Adrenalina", ItemTypeTagKeys.ENCHANTABLE_LEG_ARMOR, EquipmentSlotGroup.LEGS),
+            new Def("paraquedas", "Paraquedas", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
             mao("nausea", "Náusea", ItemTypeTagKeys.SWORDS),
             mao("sombra", "Sombra", ItemTypeTagKeys.SWORDS),
             mao("furia", "Fúria", ItemTypeTagKeys.SWORDS),

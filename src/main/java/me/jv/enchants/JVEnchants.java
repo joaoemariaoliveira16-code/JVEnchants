@@ -66,6 +66,15 @@ public final class JVEnchants extends JavaPlugin implements Listener {
     }
 
     private static final String[][] DESCRICOES = {
+        {"primeiro_golpe", "Primeiro Golpe", "Mais dano em alvos com a vida cheia"},
+        {"revelar", "Revelar", "Faz o alvo brilhar"},
+        {"banquete", "Banquete", "Recupera fome ao matar"},
+        {"flecha_de_fraqueza", "Flecha de Fraqueza", "Enfraquece o alvo"},
+        {"flecha_puxao", "Flecha Puxão", "Puxa o alvo na sua direção"},
+        {"cabeca_dura", "Cabeça Dura", "Reduz o dano de projéteis"},
+        {"imunidade", "Imunidade", "Chance de remover veneno e decomposição"},
+        {"adrenalina", "Adrenalina", "Velocidade ao levar dano"},
+        {"paraquedas", "Paraquedas", "Segure shift no ar para cair devagar"},
         {"nausea", "Náusea", "Chance de deixar o alvo tonto"},
         {"sombra", "Sombra", "Invisibilidade depois de matar"},
         {"furia", "Fúria", "Chance de ganhar força depois de matar"},
@@ -343,6 +352,12 @@ public final class JVEnchants extends JavaPlugin implements Listener {
                 if (perto instanceof LivingEntity outro && perto instanceof Enemy) outro.damage(area);
             }
         }
+        AttributeInstance cheia = alvo.getAttribute(Attribute.MAX_HEALTH);
+        if (cheia != null && alvo.getHealth() >= cheia.getValue()) {
+            event.setDamage(event.getDamage() * (1 + nivel(arma, "primeiro_golpe") * 0.1));
+        }
+        int revela = nivel(arma, "revelar");
+        if (revela > 0) efeito(alvo, PotionEffectType.GLOWING, revela * 40, 0);
         int veneno = nivel(arma, "veneno");
         if (veneno > 0) alvo.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 30 + veneno * 20, veneno >= 4 ? 1 : 0));
         int gelo = nivel(arma, "congelamento");
@@ -384,6 +399,16 @@ public final class JVEnchants extends JavaPlugin implements Listener {
         int sugar = marca(flecha, "arco_vampiro");
         if (sugar > 0 && alvo instanceof Enemy && flecha.getShooter() instanceof Player dono && !dono.isDead()) {
             dono.heal(sugar * 0.6);
+        }
+        int fraca = marca(flecha, "flecha_de_fraqueza");
+        if (fraca > 0) efeito(alvo, PotionEffectType.WEAKNESS, 40 + fraca * 20, 0);
+        int puxa = marca(flecha, "flecha_puxao");
+        if (puxa > 0 && flecha.getShooter() instanceof Player quem && quem.getWorld().equals(alvo.getWorld())) {
+            var rumo = quem.getLocation().toVector().subtract(alvo.getLocation().toVector());
+            if (rumo.lengthSquared() > 1) {
+                var forca = rumo.normalize().multiply(0.3 + puxa * 0.2).setY(0.35);
+                getServer().getScheduler().runTask(this, () -> alvo.setVelocity(forca));
+            }
         }
         int sniper = marca(flecha, "sniper");
         if (sniper > 0 && flecha.getShooter() instanceof Player p && p.getWorld().equals(alvo.getWorld())) {
@@ -515,6 +540,25 @@ public final class JVEnchants extends JavaPlugin implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void aoResistir(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        if (event.getCause() == EntityDamageEvent.DamageCause.PROJECTILE) {
+            int dura = nivel(p.getInventory().getHelmet(), "cabeca_dura");
+            if (dura > 0) event.setDamage(event.getDamage() * (1 - dura * 0.08));
+        }
+        int corre = nivel(p.getInventory().getLeggings(), "adrenalina");
+        if (corre > 0) efeito(p, PotionEffectType.SPEED, 20 + corre * 15, corre >= 4 ? 1 : 0);
+    }
+
+    @EventHandler
+    public void aoBanquetear(EntityDeathEvent event) {
+        Player p = event.getEntity().getKiller();
+        if (p == null) return;
+        int n = nivel(p.getInventory().getItemInMainHand(), "banquete");
+        if (n > 0) p.setFoodLevel(Math.min(20, p.getFoodLevel() + n));
+    }
+
     @EventHandler
     public void aoMorrer(EntityDeathEvent event) {
         Player p = event.getEntity().getKiller();
@@ -529,7 +573,8 @@ public final class JVEnchants extends JavaPlugin implements Listener {
         if (!(event.getEntity() instanceof Player)) return;
         for (String id : new String[] {"explosivo", "rastreador", "flecha_congelante", "flecha_venenosa", "sniper",
             "flecha_levitante", "flecha_raio", "flecha_teleporte",
-            "arco_vampiro", "flecha_sombria"}) {
+            "arco_vampiro", "flecha_sombria",
+            "flecha_de_fraqueza", "flecha_puxao"}) {
             int n = nivel(event.getBow(), id);
             if (n > 0) event.getProjectile().getPersistentDataContainer()
                 .set(new NamespacedKey(this, id), PersistentDataType.INTEGER, n);
@@ -595,6 +640,14 @@ public final class JVEnchants extends JavaPlugin implements Listener {
             if (sortudo > 0) efeito(p, PotionEffectType.LUCK, 40, sortudo - 1);
             int couraca = nivel(inv.getChestplate(), "couraca");
             if (couraca > 0 && ciclo % 60 == 0) efeito(p, PotionEffectType.ABSORPTION, 620, (couraca - 1) / 2);
+
+            if (sorte(nivel(inv.getChestplate(), "imunidade") * 0.1)) {
+                p.removePotionEffect(PotionEffectType.POISON);
+                p.removePotionEffect(PotionEffectType.WITHER);
+            }
+            if (p.isSneaking() && p.getFallDistance() > 2 && nivel(inv.getBoots(), "paraquedas") > 0) {
+                efeito(p, PotionEffectType.SLOW_FALLING, 30, 0);
+            }
 
             int fome = nivel(inv.getHelmet(), "saciedade");
             if (fome > 0 && ciclo % (2 * (12 - fome * 2)) == 0 && p.getFoodLevel() < 20) p.setFoodLevel(p.getFoodLevel() + 1);
