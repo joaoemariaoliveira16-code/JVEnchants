@@ -35,6 +35,21 @@ public final class Bootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         Def[] defs = {
+            mao("sangramento", "Sangramento", ItemTypeTagKeys.SWORDS),
+            mao("cegueira", "Cegueira", ItemTypeTagKeys.SWORDS),
+            mao("fraqueza", "Fraqueza", ItemTypeTagKeys.SWORDS),
+            mao("levitacao", "Levitação", ItemTypeTagKeys.SWORDS),
+            mao("decapitador", "Decapitador", ItemTypeTagKeys.SWORDS),
+            mao("duelista", "Duelista", ItemTypeTagKeys.SWORDS),
+            mao("berserker", "Berserker", ItemTypeTagKeys.SWORDS),
+            mao("flecha_congelante", "Flecha Congelante", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("flecha_venenosa", "Flecha Venenosa", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("sniper", "Sniper", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("minerador_sabio", "Minerador Sábio", ItemTypeTagKeys.PICKAXES),
+            new Def("visao_noturna", "Visão Noturna", ItemTypeTagKeys.ENCHANTABLE_HEAD_ARMOR, EquipmentSlotGroup.HEAD),
+            new Def("guardiao", "Guardião", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("regeneracao", "Regeneração", ItemTypeTagKeys.ENCHANTABLE_LEG_ARMOR, EquipmentSlotGroup.LEGS),
+            new Def("ancora", "Âncora", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
             mao("lenhador", "Lenhador", ItemTypeTagKeys.AXES),
             mao("minerador_de_veios", "Minerador de Veios", ItemTypeTagKeys.PICKAXES),
             mao("fundicao", "Fundição", ItemTypeTagKeys.PICKAXES),

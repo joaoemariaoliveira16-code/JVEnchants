@@ -65,6 +65,21 @@ public final class JVEnchants extends JavaPlugin implements Listener {
     }
 
     private static final String[][] DESCRICOES = {
+        {"sangramento", "Sangramento", "Faz o alvo sofrer dano de decomposição"},
+        {"cegueira", "Cegueira", "Chance de cegar o alvo"},
+        {"fraqueza", "Fraqueza", "Enfraquece o alvo"},
+        {"levitacao", "Levitação", "Chance de fazer o alvo flutuar"},
+        {"decapitador", "Decapitador", "Chance de o mob soltar a cabeça"},
+        {"duelista", "Duelista", "Mais dano contra jogadores"},
+        {"berserker", "Berserker", "Mais dano quando sua vida está abaixo da metade"},
+        {"flecha_congelante", "Flecha Congelante", "Deixa o alvo lento"},
+        {"flecha_venenosa", "Flecha Venenosa", "Envenena o alvo"},
+        {"sniper", "Sniper", "Mais dano quanto mais longe o alvo"},
+        {"visao_noturna", "Visão Noturna", "Enxerga no escuro"},
+        {"guardiao", "Guardião", "Reduz o dano recebido"},
+        {"regeneracao", "Regeneração", "Recupera vida aos poucos"},
+        {"ancora", "Âncora", "Reduz o empurrão que você leva"},
+        {"minerador_sabio", "Minerador Sábio", "Mais XP ao minerar"},
         {"lenhador", "Lenhador", "Derruba a árvore inteira"},
         {"minerador_de_veios", "Minerador de Veios", "Quebra o veio de minério inteiro"},
         {"fundicao", "Fundição", "Ferro, ouro e cobre já saem em barra (20% por nível)"},
@@ -267,6 +282,18 @@ public final class JVEnchants extends JavaPlugin implements Listener {
 
         int vampiro = nivel(arma, "vampirismo");
         if (vampiro > 0 && alvo instanceof Enemy) p.heal(vampiro * 0.6);
+        int sangra = nivel(arma, "sangramento");
+        if (sangra > 0) efeito(alvo, PotionEffectType.WITHER, 40 + sangra * 10, 0);
+        if (sorte(nivel(arma, "cegueira") * 0.08)) efeito(alvo, PotionEffectType.BLINDNESS, 60, 0);
+        int fraco = nivel(arma, "fraqueza");
+        if (fraco > 0) efeito(alvo, PotionEffectType.WEAKNESS, 40 + fraco * 20, 0);
+        int voa = nivel(arma, "levitacao");
+        if (sorte(voa * 0.05)) efeito(alvo, PotionEffectType.LEVITATION, 20 + voa * 6, 0);
+        if (alvo instanceof Player) event.setDamage(event.getDamage() * (1 + nivel(arma, "duelista") * 0.05));
+        AttributeInstance minha = p.getAttribute(Attribute.MAX_HEALTH);
+        if (minha != null && p.getHealth() < minha.getValue() * 0.5) {
+            event.setDamage(event.getDamage() * (1 + nivel(arma, "berserker") * 0.08));
+        }
         int veneno = nivel(arma, "veneno");
         if (veneno > 0) alvo.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 30 + veneno * 20, veneno >= 4 ? 1 : 0));
         int gelo = nivel(arma, "congelamento");
@@ -278,6 +305,60 @@ public final class JVEnchants extends JavaPlugin implements Listener {
         AttributeInstance vida = alvo.getAttribute(Attribute.MAX_HEALTH);
         if (vida != null && alvo.getHealth() < vida.getValue() * 0.3) {
             event.setDamage(event.getDamage() * (1 + nivel(arma, "executor") * 0.15));
+        }
+    }
+
+    private void efeito(LivingEntity alvo, PotionEffectType tipo, int ticks, int forca) {
+        alvo.addPotionEffect(new PotionEffect(tipo, ticks, forca));
+    }
+
+    private int marca(Projectile flecha, String id) {
+        return flecha.getPersistentDataContainer()
+            .getOrDefault(new NamespacedKey(this, id), PersistentDataType.INTEGER, 0);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void aoFlechar(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Projectile flecha) || !(event.getEntity() instanceof LivingEntity alvo)) return;
+        int gelo = marca(flecha, "flecha_congelante");
+        if (gelo > 0) efeito(alvo, PotionEffectType.SLOWNESS, 30 + gelo * 15, gelo >= 4 ? 2 : 1);
+        int veneno = marca(flecha, "flecha_venenosa");
+        if (veneno > 0) efeito(alvo, PotionEffectType.POISON, 30 + veneno * 20, 0);
+        int sniper = marca(flecha, "sniper");
+        if (sniper > 0 && flecha.getShooter() instanceof Player p && p.getWorld().equals(alvo.getWorld())) {
+            double longe = Math.min(p.getLocation().distance(alvo.getLocation()) / 20.0, 2.0);
+            event.setDamage(event.getDamage() * (1 + sniper * 0.08 * longe));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void aoApanhar(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        int n = nivel(p.getInventory().getChestplate(), "guardiao");
+        if (n > 0) event.setDamage(event.getDamage() * (1 - n * 0.03));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void aoMinerarXp(BlockBreakEvent event) {
+        int n = nivel(event.getPlayer().getInventory().getItemInMainHand(), "minerador_sabio");
+        if (n > 0 && event.getExpToDrop() > 0) {
+            event.setExpToDrop((int) Math.round(event.getExpToDrop() * (1 + n * 0.3)));
+        }
+    }
+
+    @EventHandler
+    public void aoDecapitar(EntityDeathEvent event) {
+        Player p = event.getEntity().getKiller();
+        if (p == null) return;
+        Material cabeca = switch (event.getEntity().getType()) {
+            case ZOMBIE -> Material.ZOMBIE_HEAD;
+            case SKELETON -> Material.SKELETON_SKULL;
+            case CREEPER -> Material.CREEPER_HEAD;
+            case PIGLIN -> Material.PIGLIN_HEAD;
+            default -> null;
+        };
+        if (cabeca != null && sorte(nivel(p.getInventory().getItemInMainHand(), "decapitador") * 0.04)) {
+            event.getDrops().add(new ItemStack(cabeca));
         }
     }
 
@@ -293,7 +374,7 @@ public final class JVEnchants extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void aoAtirar(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player)) return;
-        for (String id : new String[] {"explosivo", "rastreador"}) {
+        for (String id : new String[] {"explosivo", "rastreador", "flecha_congelante", "flecha_venenosa", "sniper"}) {
             int n = nivel(event.getBow(), id);
             if (n > 0) event.getProjectile().getPersistentDataContainer()
                 .set(new NamespacedKey(this, id), PersistentDataType.INTEGER, n);
@@ -339,6 +420,12 @@ public final class JVEnchants extends JavaPlugin implements Listener {
                 AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.LEGS);
             atributo(p, Attribute.JUMP_STRENGTH, "super_salto", nivel(inv.getBoots(), "super_salto") * 0.07,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.FEET);
+
+            atributo(p, Attribute.KNOCKBACK_RESISTANCE, "ancora", nivel(inv.getBoots(), "ancora") * 0.2,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.FEET);
+            if (nivel(inv.getHelmet(), "visao_noturna") > 0) efeito(p, PotionEffectType.NIGHT_VISION, 300, 0);
+            int regen = nivel(inv.getLeggings(), "regeneracao");
+            if (regen > 0 && !p.isDead() && ciclo % (2 * (12 - regen * 2)) == 0) p.heal(1);
 
             int fome = nivel(inv.getHelmet(), "saciedade");
             if (fome > 0 && ciclo % (2 * (12 - fome * 2)) == 0 && p.getFoodLevel() < 20) p.setFoodLevel(p.getFoodLevel() + 1);
