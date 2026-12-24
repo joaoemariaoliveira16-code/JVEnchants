@@ -35,6 +35,21 @@ public final class Bootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         Def[] defs = {
+            mao("lancador", "Lançador", ItemTypeTagKeys.SWORDS),
+            mao("sede_de_sangue", "Sede de Sangue", ItemTypeTagKeys.SWORDS),
+            mao("cacador", "Caçador", ItemTypeTagKeys.SWORDS),
+            mao("escuridao", "Escuridão", ItemTypeTagKeys.SWORDS),
+            mao("atordoar", "Atordoar", ItemTypeTagKeys.AXES),
+            mao("acougueiro", "Açougueiro", ItemTypeTagKeys.AXES),
+            mao("flecha_levitante", "Flecha Levitante", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("flecha_raio", "Flecha Trovejante", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("flecha_teleporte", "Flecha Teleporte", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            new Def("mergulhador", "Mergulhador", ItemTypeTagKeys.ENCHANTABLE_HEAD_ARMOR, EquipmentSlotGroup.HEAD),
+            new Def("espinhos_venenosos", "Espinhos Venenosos", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("ultimo_suspiro", "Último Suspiro", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("a_prova_de_fogo", "À Prova de Fogo", ItemTypeTagKeys.ENCHANTABLE_LEG_ARMOR, EquipmentSlotGroup.LEGS),
+            new Def("nadador", "Nadador", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
+            mao("pressa", "Pressa", ItemTypeTagKeys.PICKAXES),
             mao("sangramento", "Sangramento", ItemTypeTagKeys.SWORDS),
             mao("cegueira", "Cegueira", ItemTypeTagKeys.SWORDS),
             mao("fraqueza", "Fraqueza", ItemTypeTagKeys.SWORDS),
