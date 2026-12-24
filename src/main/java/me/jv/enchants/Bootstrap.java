@@ -35,6 +35,21 @@ public final class Bootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         Def[] defs = {
+            mao("nausea", "Náusea", ItemTypeTagKeys.SWORDS),
+            mao("sombra", "Sombra", ItemTypeTagKeys.SWORDS),
+            mao("furia", "Fúria", ItemTypeTagKeys.SWORDS),
+            mao("matador_de_gigantes", "Matador de Gigantes", ItemTypeTagKeys.SWORDS),
+            mao("golpe_em_area", "Golpe em Área", ItemTypeTagKeys.SWORDS),
+            mao("tesouro", "Tesouro", ItemTypeTagKeys.SWORDS),
+            mao("frutifero", "Frutífero", ItemTypeTagKeys.AXES),
+            mao("garimpeiro", "Garimpeiro", ItemTypeTagKeys.PICKAXES),
+            mao("lanterna", "Lanterna", ItemTypeTagKeys.PICKAXES),
+            mao("arco_vampiro", "Arco Vampiro", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            mao("flecha_sombria", "Flecha Sombria", ItemTypeTagKeys.ENCHANTABLE_BOW),
+            new Def("sortudo", "Sortudo", ItemTypeTagKeys.ENCHANTABLE_HEAD_ARMOR, EquipmentSlotGroup.HEAD),
+            new Def("couraca", "Couraça", ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR, EquipmentSlotGroup.CHEST),
+            new Def("escalador", "Escalador", ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR, EquipmentSlotGroup.FEET),
+            mao("coveiro", "Coveiro", ItemTypeTagKeys.SHOVELS),
             mao("lancador", "Lançador", ItemTypeTagKeys.SWORDS),
             mao("sede_de_sangue", "Sede de Sangue", ItemTypeTagKeys.SWORDS),
             mao("cacador", "Caçador", ItemTypeTagKeys.SWORDS),
